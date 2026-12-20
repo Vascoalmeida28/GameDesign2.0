@@ -1,0 +1,12 @@
+114,Chroma,World,-18.26,-2.66,101011,action,move,1
+114,Chroma,World,-3.91,-2.66,101014,action,jump,
+114,Chroma,World,0.92,-2.66,101015,action,move,0
+114,Chroma,World,1.64,-2.66,101016,action,move,1
+114,Chroma,World,13.05,-2.66,101018,action,move,0
+114,Chroma,World,13.84,-2.66,101023,action,move,1
+114,Chroma,World,19.25,-2.66,101024,action,move,0
+114,Chroma,World,19.52,-2.66,101024,event,orb_pickup,1
+114,Chroma,World,20.03,-2.66,101025,action,move,-1
+114,Chroma,World,17.90,-2.66,101025,action,move,0
+114,Chroma,World,17.11,-2.66,101026,action,paint_start,19.77,-2.44
+114,Chroma,World,17.10,-2.66,101026,action,paint_end,1,0

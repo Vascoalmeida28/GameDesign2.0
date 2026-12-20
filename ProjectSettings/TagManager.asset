@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!78 &1
+TagManager:
+  serializedVersion: 3
+  tags:
+  - Mono
+  - Chroma
+  layers:
+  - Default
+  - TransparentFX
+  - Ignore Raycast
+  - 
+  - Water
+  - UI
+  - Ground
+  - Ceiling
+  - Orb
+  - Crosshair
+  - InkPlatform
+  - Cage
+  - Players
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  - 
+  m_SortingLayers:
+  - name: Default
+    uniqueID: 0
+    locked: 0
+  - name: Background
+    uniqueID: 3672142831
+    locked: 0
+  - name: Midground
+    uniqueID: 2798399067
+    locked: 0
+  - name: Props
+    uniqueID: 3169744823
+    locked: 0
+  - name: InkLine
+    uniqueID: 1131232047
+    locked: 0
+  - name: Player
+    uniqueID: 2663101849
+    locked: 0
+  - name: Lava
+    uniqueID: 1835982783
+    locked: 0
+  - name: Ground
+    uniqueID: 1143139209
+    locked: 0
+  - name: Ceiling
+    uniqueID: 553824145
+    locked: 0
+  - name: Orb
+    uniqueID: 348123965
+    locked: 0
+  - name: Crosshair
+    uniqueID: 490060955
+    locked: 0
+  m_RenderingLayers:
+  - Default
+  m_MigratedRenderPipelines: []

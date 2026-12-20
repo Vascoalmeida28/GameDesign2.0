@@ -1,0 +1,10 @@
+204,Chroma,World,-18.26,-2.66,195603,action,move,1
+204,Chroma,World,-11.26,-2.66,195605,event,orb_pickup,1
+204,Chroma,World,13.06,-2.66,195610,action,move,0
+204,Chroma,World,13.84,-2.66,195613,action,move,1
+204,Chroma,World,18.29,-2.66,195614,action,move,0
+204,Chroma,World,19.04,-2.66,195616,action,move,1
+204,Chroma,World,19.81,-2.66,195616,action,jump,
+204,Chroma,World,21.10,-1.32,195616,action,move,0
+204,Mono,World,23.63,0.46,195623,action,move,-1
+204,Mono,World,23.63,0.46,195623,action,move,0
