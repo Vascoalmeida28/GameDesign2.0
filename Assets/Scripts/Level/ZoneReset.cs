@@ -26,12 +26,10 @@ public class ZoneReset : MonoBehaviour
         foreach (ResetPoint p in players) p.Mark();
         savedInk = InkCounter.Count;
         saved = true;
-        Debug.Log("ZoneReset checkpoint guardado");
     }
 
     public void Run()
     {
-        Debug.Log("ZoneReset.Run saved=" + saved);
         if (!saved) return;
 
         foreach (InkLine line in FindObjectsByType<InkLine>())

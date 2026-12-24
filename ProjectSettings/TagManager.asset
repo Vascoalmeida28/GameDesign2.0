@@ -46,11 +46,11 @@ TagManager:
   - name: Background
     uniqueID: 3672142831
     locked: 0
-  - name: Midground
-    uniqueID: 2798399067
-    locked: 0
   - name: Props
     uniqueID: 3169744823
+    locked: 0
+  - name: Midground
+    uniqueID: 2798399067
     locked: 0
   - name: InkLine
     uniqueID: 1131232047

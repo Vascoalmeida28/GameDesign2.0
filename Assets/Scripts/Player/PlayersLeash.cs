@@ -3,9 +3,9 @@ using UnityEngine;
 [DefaultExecutionOrder(100)]
 public class PlayerLeash : MonoBehaviour
 {
-    [SerializeField] private Rigidbody2D player1;
-    [SerializeField] private Rigidbody2D player2;
-    [SerializeField] private float maxDistance = 15f;
+    public Rigidbody2D player1;
+    public Rigidbody2D player2;
+    public float maxDistance = 15f;
 
     private bool active;
 
@@ -26,20 +26,23 @@ public class PlayerLeash : MonoBehaviour
     {
         if (!active) return;
 
-        float dx = player1.position.x - player2.position.x;
-        float excess = Mathf.Abs(dx) - maxDistance;
-        if (excess <= 0f) return;
+        Limit(player1, player2);
+        Limit(player2, player1);
+    }
+
+    void Limit(Rigidbody2D me, Rigidbody2D other)
+    {
+        float dx = me.position.x - other.position.x;
+        if (Mathf.Abs(dx) < maxDistance) return;
 
         float dir = Mathf.Sign(dx);
 
-        bool moveFirst = IsFrozen(player2) || (!IsFrozen(player1) && player1.linearVelocity.x * dir >= player2.linearVelocity.x * -dir);
+        Vector2 v = me.linearVelocity;
+        if (Mathf.Sign(v.x) == dir) v.x = 0f;
+        me.linearVelocity = v;
 
-        Rigidbody2D mover = moveFirst ? player1 : player2;
-        float push = moveFirst ? -dir : dir;
-
-        mover.position += new Vector2(push * excess, 0f);
-        mover.linearVelocity = new Vector2(0f, mover.linearVelocity.y);
+        float excess = Mathf.Abs(dx) - maxDistance;
+        if (excess > 0f)
+            me.position -= new Vector2(dir * excess, 0f);
     }
-
-    private bool IsFrozen(Rigidbody2D rb) => (rb.constraints & RigidbodyConstraints2D.FreezePositionX) != 0;
 }
