@@ -4,7 +4,7 @@ using UnityEngine;
 public class PhaseTrigger : MonoBehaviour
 {
     [SerializeField] private GamePhase phaseToSet;
-    [SerializeField] private string requiredTag = "Player";
+    [SerializeField] private string requiredTag = "Chroma";
 
     private bool used;
 

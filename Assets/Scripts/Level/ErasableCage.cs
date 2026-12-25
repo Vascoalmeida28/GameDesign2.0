@@ -1,141 +1,98 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(SpriteRenderer))]
 public class ErasableCage : MonoBehaviour
 {
-    [SerializeField] private float clearThreshold = 0.5f;
-    [SerializeField] private float softEdge = 0.5f;
+    [SerializeField] private SpriteMask maskPrefab;
+    [SerializeField] private float requiredFraction = 0.3f;
     [SerializeField] private float fadeOutTime = 0.6f;
 
+    private const int Grid = 30;
+
+    private readonly List<Vector2> points = new List<Vector2>();
+    private readonly List<GameObject> masks = new List<GameObject>();
     private SpriteRenderer sr;
-    private Texture2D texture;
-    private Color[] pixels;
-    private Color[] original;
     private Color startColor;
-    private Vector2 pivot;
-    private float pixelsPerUnit;
-    private int visibleTotal;
-    private int erasedCount;
-    private bool dirty;
     private bool cleared;
 
     void Awake()
     {
         sr = GetComponent<SpriteRenderer>();
+        sr.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
         startColor = sr.color;
-        Sprite source = sr.sprite;
-        Rect rect = source.rect;
-
-        pixelsPerUnit = source.pixelsPerUnit;
-        pivot = source.pivot;
-        pixels = source.texture.GetPixels((int)rect.x, (int)rect.y, (int)rect.width, (int)rect.height);
-        original = (Color[])pixels.Clone();
-
-        texture = new Texture2D((int)rect.width, (int)rect.height, TextureFormat.RGBA32, false);
-        texture.filterMode = source.texture.filterMode;
-        texture.SetPixels(pixels);
-        texture.Apply();
-
-        foreach (Color p in pixels)
-            if (p.a > 0f) visibleTotal++;
-
-        sr.sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot / rect.size, pixelsPerUnit);
+        CreatePoints();
     }
 
-    void OnDestroy()
+
+    public void Erase(Vector2 brush, float radius)
     {
-        if (texture != null) Destroy(texture);
+        if (cleared) return;
+
+        int removed = points.RemoveAll(p => Vector2.Distance(transform.TransformPoint(p), brush) <= radius);
+        if (removed == 0) return;
+
+        AddMask(brush, radius);
+
+        float erased = 1f - (float)points.Count / (Grid * Grid);
+        if (erased >= requiredFraction) StartCoroutine(Clear());
     }
 
-    void LateUpdate()
+    private void CreatePoints()
     {
-        if (dirty)
+        points.Clear();
+        Bounds area = sr.sprite.bounds;
+
+        for (int x = 0; x < Grid; x++)
+            for (int y = 0; y < Grid; y++)
+                points.Add(new Vector2(area.min.x + area.size.x * (x + 0.5f) / Grid,
+                                       area.min.y + area.size.y * (y + 0.5f) / Grid));
+    }
+
+    private void AddMask(Vector2 position, float radius)
+    {
+        SpriteMask mask = Instantiate(maskPrefab, position, Quaternion.identity);
+        mask.transform.localScale = Vector3.one * (radius * 2f / mask.sprite.bounds.size.x);
+        mask.transform.SetParent(transform, true);
+        masks.Add(mask.gameObject);
+    }
+
+    private IEnumerator Clear()
+    {
+        cleared = true;
+        SetColliders(false);
+        if (GameFlow.Instance != null) GameFlow.Instance.SetPhase(GamePhase.Coop);
+
+        Color color = startColor;
+
+        for (float t = 0f; t < 1f; t += Time.deltaTime / fadeOutTime)
         {
-            texture.SetPixels(pixels);
-            texture.Apply();
-            dirty = false;
+            color.a = startColor.a * (1f - t);
+            sr.color = color;
+            yield return null;
         }
 
-        if (!cleared && visibleTotal > 0 && erasedCount >= visibleTotal * clearThreshold)
-            StartCoroutine(Clear());
+        sr.enabled = false;
     }
 
     public void ResetCage()
     {
         StopAllCoroutines();
 
-        System.Array.Copy(original, pixels, pixels.Length);
-        erasedCount = 0;
-        cleared = false;
-        dirty = true;
+        foreach (GameObject mask in masks) Destroy(mask);
+        masks.Clear();
 
+        CreatePoints();
+        cleared = false;
         sr.color = startColor;
         sr.enabled = true;
+        SetColliders(true);
+    }
 
+    private void SetColliders(bool on)
+    {
         foreach (Collider2D c in GetComponentsInChildren<Collider2D>(true))
-            c.enabled = true;
-    }
-
-    public void Erase(Vector2 worldPoint, float worldRadius)
-    {
-        if (cleared) return;
-
-        Vector2 center = (Vector2)transform.InverseTransformPoint(worldPoint) * pixelsPerUnit + pivot;
-        float radius = worldRadius * pixelsPerUnit / Mathf.Abs(transform.lossyScale.x);
-        float inner = radius * softEdge;
-
-        int minX = Mathf.Max(0, Mathf.FloorToInt(center.x - radius));
-        int maxX = Mathf.Min(texture.width - 1, Mathf.CeilToInt(center.x + radius));
-        int minY = Mathf.Max(0, Mathf.FloorToInt(center.y - radius));
-        int maxY = Mathf.Min(texture.height - 1, Mathf.CeilToInt(center.y + radius));
-
-        for (int y = minY; y <= maxY; y++)
-        {
-            for (int x = minX; x <= maxX; x++)
-            {
-                float distance = Vector2.Distance(new Vector2(x, y), center);
-                if (distance > radius) continue;
-
-                int index = y * texture.width + x;
-                float alpha = pixels[index].a;
-                if (alpha <= 0f) continue;
-
-                float keep = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(inner, radius, distance));
-                float newAlpha = alpha * keep;
-                if (newAlpha >= alpha) continue;
-
-                if (newAlpha < 0.01f)
-                {
-                    newAlpha = 0f;
-                    erasedCount++;
-                }
-
-                pixels[index].a = newAlpha;
-                dirty = true;
-            }
-        }
-    }
-
-    private IEnumerator Clear()
-    {
-        cleared = true;
-
-        foreach (Collider2D c in GetComponentsInChildren<Collider2D>())
-            c.enabled = false;
-
-        if (GameFlow.Instance != null)
-            GameFlow.Instance.SetPhase(GamePhase.Coop);
-
-        Color start = sr.color;
-        Color end = new Color(start.r, start.g, start.b, 0f);
-
-        for (float t = 0f; t < 1f; t += Time.deltaTime / fadeOutTime)
-        {
-            sr.color = Color.Lerp(start, end, Mathf.SmoothStep(0f, 1f, t));
-            yield return null;
-        }
-
-        sr.enabled = false;
+            c.enabled = on;
     }
 }

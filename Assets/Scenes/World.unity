@@ -225,8 +225,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b24f58fe266bbb1408b38b5b19ea5d07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ErasableCage
-  clearThreshold: 0.5
-  softEdge: 0.5
+  maskPrefab: {fileID: 9081220642075158529, guid: 391d6c8591545c8459467cf1baf00a0b, type: 3}
+  masksToClear: 30
   fadeOutTime: 0.6
 --- !u!1 &113719455
 GameObject:
@@ -3589,7 +3589,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -10.8260355, y: -3.2935922, z: -10}
+  m_LocalPosition: {x: -11.126359, y: -3.2935922, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6673,7 +6673,6 @@ MonoBehaviour:
   maxLength: 4
   pointSpacing: 0.1
   pointRadius: 0.08
-  crosshairSize: 0.3
   validColor: {r: 0, g: 1, b: 0, a: 1}
   invalidColor: {r: 1, g: 0, b: 0, a: 1}
   fullColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
@@ -7828,7 +7827,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2064781042760507444, guid: b9f2c3cb60d94fa428fa6013582e037a, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 18.26
+      value: -14.24
       objectReference: {fileID: 0}
     - target: {fileID: 2064781042760507444, guid: b9f2c3cb60d94fa428fa6013582e037a, type: 3}
       propertyPath: m_LocalPosition.y

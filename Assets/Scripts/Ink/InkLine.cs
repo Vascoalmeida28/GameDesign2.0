@@ -5,21 +5,20 @@ using UnityEngine;
 public class InkLine : MonoBehaviour
 {
     [SerializeField] private float colliderRadius = 0.03f;
-    [SerializeField] private float endTrim = 0.3f;
-    [SerializeField, Range(0.1f, 1f)] private float completeAt = 0.7f;
+    [SerializeField] private float completeAt = 0.7f;
     [SerializeField] private float restoreDelay = 2f;
     [SerializeField] private float restoreSpeed = 40f;
+    [SerializeField] private int pointsOffStart = 3;
+    [SerializeField] private int pointsOffEnd = 3;
 
     private readonly List<Vector2> points = new List<Vector2>();
     private LineRenderer line;
     private EdgeCollider2D edge;
     private bool[] erased;
-    private float[] positions;
-    private int erasedCount;
-    private float baseWidth;
-    private float lastErase;
-    private float restoreBuffer;
-    private bool done;
+    private float fullWidth;
+    private float lastEraseTime;
+    private float pointsToRestore;
+    private bool destroyed;
 
     public float Length { get; private set; }
     public Vector2 Last => points[points.Count - 1];
@@ -32,29 +31,20 @@ public class InkLine : MonoBehaviour
         line.positionCount = 0;
         edge.edgeRadius = colliderRadius;
         edge.enabled = false;
-        baseWidth = line.widthCurve.Evaluate(0f);
+        fullWidth = line.widthCurve.Evaluate(0f);
     }
 
     void Update()
     {
-        if (done || erasedCount == 0) return;
-        if (Time.time - lastErase < restoreDelay) return;
+        bool sealedLine = erased != null;
+        if (!sealedLine || destroyed || CountErased() == 0) return;
 
-        restoreBuffer += restoreSpeed * Time.deltaTime;
+        bool stillWaiting = Time.time - lastEraseTime < restoreDelay;
+        if (stillWaiting) return;
 
-        bool changed = false;
-        while (restoreBuffer >= 1f && erasedCount > 0)
-        {
-            restoreBuffer -= 1f;
-            int index = System.Array.IndexOf(erased, true);
-            erased[index] = false;
-            erasedCount--;
-            changed = true;
-        }
-
-        if (changed) Refresh();
-        if (erasedCount == 0) edge.isTrigger = false;
+        Restore();
     }
+
 
     public void Begin(Vector2 first)
     {
@@ -73,83 +63,105 @@ public class InkLine : MonoBehaviour
         line.SetPosition(points.Count - 1, point);
     }
 
+
     public void Seal()
     {
-        List<Vector2> trimmed = new List<Vector2>(points);
-        TrimStart(trimmed, endTrim);
-        trimmed.Reverse();
-        TrimStart(trimmed, endTrim);
-        trimmed.Reverse();
-
-        edge.points = trimmed.ToArray();
-        edge.enabled = true;
-
         erased = new bool[points.Count];
-        positions = new float[points.Count];
 
-        float total = 0f;
-        for (int i = 1; i < points.Count; i++)
+        int first = pointsOffStart;
+        int count = points.Count - pointsOffStart - pointsOffEnd;
+
+        if (count < 2)
         {
-            total += Vector2.Distance(points[i - 1], points[i]);
-            positions[i] = total;
+            first = 0;
+            count = points.Count;
         }
 
-        for (int i = 0; i < positions.Length; i++)
-            positions[i] = total > 0f ? positions[i] / total : 0f;
+        edge.points = points.GetRange(first, count).ToArray();
+        edge.enabled = true;
     }
+
+
+    public void SetDraft(bool draft)
+    {
+        float alpha = draft ? 0.2f : 1f;
+
+        Color start = line.startColor;
+        Color end = line.endColor;
+        start.a = alpha;
+        end.a = alpha;
+
+        line.startColor = start;
+        line.endColor = end;
+    }
+
 
     public bool Erase(Vector2 brushPos, float radius)
     {
-        if (done || erased == null) return false;
+        if (destroyed || erased == null) return false;
 
         edge.isTrigger = true;
-        lastErase = Time.time;
-        restoreBuffer = 0f;
+        lastEraseTime = Time.time;
+        pointsToRestore = 0f;
 
-        bool changed = false;
         for (int i = 0; i < points.Count; i++)
         {
-            if (erased[i]) continue;
-            if (Vector2.Distance(points[i], brushPos) > radius) continue;
-
-            erased[i] = true;
-            erasedCount++;
-            changed = true;
+            bool underBrush = Vector2.Distance(points[i], brushPos) <= radius;
+            if (underBrush) erased[i] = true;
         }
 
-        if (erasedCount >= points.Count * completeAt)
+        if (CountErased() >= points.Count * completeAt)
         {
-            done = true;
+            destroyed = true;
             Destroy(gameObject);
             return true;
         }
 
-        if (changed) Refresh();
+        UpdateVisual();
         return false;
     }
 
-    private void Refresh()
-    {
-        Keyframe[] keys = new Keyframe[points.Count];
-        for (int i = 0; i < points.Count; i++)
-            keys[i] = new Keyframe(positions[i], erased[i] ? 0f : baseWidth);
 
-        line.widthCurve = new AnimationCurve(keys);
-    }
-
-    private static void TrimStart(List<Vector2> list, float distance)
+    private void Restore()
     {
-        while (list.Count > 2 && distance > 0f)
+        pointsToRestore += restoreSpeed * Time.deltaTime;
+
+        for (int i = 0; i < points.Count && pointsToRestore >= 1f; i++)
         {
-            float segment = Vector2.Distance(list[0], list[1]);
-            if (segment > distance) break;
-            distance -= segment;
-            list.RemoveAt(0);
+            if (!erased[i]) continue;
+
+            erased[i] = false;
+            pointsToRestore -= 1f;
         }
 
-        if (distance <= 0f) return;
+        UpdateVisual();
 
-        float remaining = Vector2.Distance(list[0], list[1]);
-        list[0] = Vector2.MoveTowards(list[0], list[1], Mathf.Min(distance, remaining * 0.4f));
+        if (CountErased() == 0) edge.isTrigger = false;
+    }
+
+
+    private int CountErased()
+    {
+        int count = 0;
+        foreach (bool isErased in erased)
+            if (isErased) count++;
+        return count;
+    }
+
+    private void UpdateVisual()
+    {
+        Keyframe[] widths = new Keyframe[points.Count];
+        float walked = 0f;
+
+        for (int i = 0; i < points.Count; i++)
+        {
+            if (i > 0) walked += Vector2.Distance(points[i - 1], points[i]);
+
+            float position = walked / Length;
+            float width = erased[i] ? 0f : fullWidth;
+            widths[i] = new Keyframe(position, width);
+        }
+
+        line.widthCurve = new AnimationCurve(widths);
     }
 }

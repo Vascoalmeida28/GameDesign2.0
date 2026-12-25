@@ -19,7 +19,6 @@ public class InkPainter : MonoBehaviour
     [SerializeField] private float pointRadius = 0.08f;
 
     [Header("Feedback")]
-    [SerializeField] private float crosshairSize = 0.3f;
     [SerializeField] private Color validColor = Color.green;
     [SerializeField] private Color invalidColor = Color.red;
     [SerializeField] private Color fullColor = Color.yellow;
@@ -28,14 +27,11 @@ public class InkPainter : MonoBehaviour
     private InkLine current;
     private bool full;
 
+    private bool LongEnough => current.Length >= minLength;
+
     void Awake()
     {
         aim = GetComponent<AimCursor>();
-    }
-
-    void Start()
-    {
-        aim.SetSize(crosshairSize);
     }
 
     void OnDisable()
@@ -46,36 +42,30 @@ public class InkPainter : MonoBehaviour
 
     void Update()
     {
-        if (!aim.IsActive)
+        if (aim.IsUsing)
         {
-            if (current != null) Finish();
-            return;
+            if (current == null) Begin(aim.Point);
+            else Extend(aim.Point);
+        }
+        else if (current != null)
+        {
+            Finish();
         }
 
-        Vector2 target = aim.Point;
-        bool blocked = IsBlocked(target);
-        bool painting = aim.IsUsing;
-
-        if (painting && current == null) Begin(target, blocked);
-        else if (painting && current != null) Extend(target);
-        else if (!painting && current != null) Finish();
-
-        UpdateColor(blocked);
+        if (aim.IsActive) aim.SetColor(CrosshairColor());
     }
 
-    private bool IsBlocked(Vector2 point)
-    {
-        return Physics2D.OverlapCircle(point, pointRadius, blockingLayers);
-    }
 
-    private void Begin(Vector2 target, bool blocked)
+    private void Begin(Vector2 point)
     {
-        if (blocked || InkCounter.Count < InkCost) return;
+        if (!CanStart(point)) return;
 
         current = Instantiate(linePrefab, Vector3.zero, Quaternion.identity, linesParent);
-        current.Begin(target);
+        current.Begin(point);
+        current.SetDraft(true);
         full = false;
     }
+
 
     private void Extend(Vector2 target)
     {
@@ -83,6 +73,7 @@ public class InkPainter : MonoBehaviour
 
         Vector2 last = current.Last;
         float distance = Vector2.Distance(last, target);
+
         if (distance < pointSpacing) return;
         if (IsBlocked(target)) return;
         if (Physics2D.Linecast(last, target, blockingLayers)) return;
@@ -90,43 +81,47 @@ public class InkPainter : MonoBehaviour
         float remaining = maxLength - current.Length;
         if (distance >= remaining)
         {
-            target = last + (target - last) / distance * remaining;
+            target = Vector2.MoveTowards(last, target, remaining);
             full = true;
         }
 
         current.Add(target);
+        current.SetDraft(!LongEnough);
     }
+
 
     private void Finish()
     {
-        if (current.Length < minLength)
-        {
-            Destroy(current.gameObject);
-        }
-        else
+        if (LongEnough)
         {
             current.Seal();
             InkCounter.Add(-InkCost);
+        }
+        else
+        {
+            Destroy(current.gameObject);
         }
 
         current = null;
     }
 
-    private void UpdateColor(bool blocked)
+
+    private bool CanStart(Vector2 point)
     {
-        Color color;
+        return InkCounter.Count >= InkCost && !IsBlocked(point);
+    }
 
-        if (current != null)
-        {
-            if (full) color = fullColor;
-            else if (current.Length < minLength) color = invalidColor;
-            else color = validColor;
-        }
-        else
-        {
-            color = (!blocked && InkCounter.Count >= InkCost) ? validColor : invalidColor;
-        }
+    private bool IsBlocked(Vector2 point)
+    {
+        return Physics2D.OverlapCircle(point, pointRadius, blockingLayers);
+    }
 
-        aim.SetColor(color);
+
+    private Color CrosshairColor()
+    {
+        if (current == null) return CanStart(aim.Point) ? validColor : invalidColor;
+        if (full) return fullColor;
+        if (!LongEnough) return invalidColor;
+        return validColor;
     }
 }

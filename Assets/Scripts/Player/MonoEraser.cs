@@ -29,17 +29,18 @@ public class MonoEraser : MonoBehaviour
         else hasLast = false;
     }
 
-    private void EraseAlong(Vector2 point)
+    private void EraseAlong(Vector2 target)
     {
-        if (!hasLast) lastPoint = point;
+        if (!hasLast) lastPoint = target;
 
         float step = Mathf.Max(0.05f, radius * 0.4f);
-        int count = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(lastPoint, point) / step));
 
-        for (int i = 1; i <= count; i++)
-            EraseAt(Vector2.Lerp(lastPoint, point, (float)i / count));
-
-        lastPoint = point;
+        do
+        {
+            lastPoint = Vector2.MoveTowards(lastPoint, target, step);
+            EraseAt(lastPoint);
+        }
+        while (lastPoint != target);
         hasLast = true;
     }
 
