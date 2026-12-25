@@ -4,9 +4,11 @@ public class ZoneReset : MonoBehaviour
 {
     [SerializeField] private ResetPoint[] players;
     [SerializeField] private ErasableCage cage;
+    [SerializeField] private InkOrb orb;
 
     private bool saved;
     private int savedInk;
+    private bool orbWasThere;
 
     void Start()
     {
@@ -25,6 +27,7 @@ public class ZoneReset : MonoBehaviour
 
         foreach (ResetPoint p in players) p.Mark();
         savedInk = InkCounter.Count;
+        orbWasThere = orb.gameObject.activeSelf;
         saved = true;
     }
 
@@ -39,6 +42,7 @@ public class ZoneReset : MonoBehaviour
         InkCounter.Add(savedInk);
 
         cage.ResetCage();
+        orb.gameObject.SetActive(orbWasThere);
 
         foreach (ResetPoint p in players) p.Return();
 

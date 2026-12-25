@@ -8,6 +8,7 @@ public class InkPainter : MonoBehaviour
     [Header("References")]
     [SerializeField] private InkLine linePrefab;
     [SerializeField] private Transform linesParent;
+    [SerializeField] private BoxCollider2D tutorialZone;
 
     [Header("Limits")]
     [SerializeField] private LayerMask blockingLayers;
@@ -113,6 +114,11 @@ public class InkPainter : MonoBehaviour
 
     private bool IsBlocked(Vector2 point)
     {
+        if (tutorialZone != null && GameFlow.Instance.Phase < GamePhase.Coop)
+        {
+            if (!tutorialZone.OverlapPoint(point)) return true;
+        }
+
         return Physics2D.OverlapCircle(point, pointRadius, blockingLayers);
     }
 

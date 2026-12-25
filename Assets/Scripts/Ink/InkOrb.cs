@@ -4,6 +4,8 @@ public class InkOrb : MonoBehaviour
 {
     [SerializeField] private int InkValue = 1;
     private bool collected;
+    void OnEnable() => collected = false;
+    
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (collected) return;
@@ -13,6 +15,6 @@ public class InkOrb : MonoBehaviour
         collected = true;
         InkCounter.Add(InkValue);
         GameLog.Write(player, "event", "orb_pickup", InkCounter.Count.ToString());
-        Destroy(gameObject); 
+        gameObject.SetActive(false); 
     }
 }
