@@ -12,6 +12,7 @@ public class CharacterSelect : MonoBehaviour
     [SerializeField]public TMP_Text label1, label2;
     [SerializeField]public Sprite keyboardSprite, gamepadSprite;
     [SerializeField]public float distance = 150f;
+    [SerializeField]public Image icon1, icon2;
 
     private InputDevice device1, device2;
     private bool ready1, ready2;
@@ -66,11 +67,13 @@ public class CharacterSelect : MonoBehaviour
         {
             device1 = device;
             label1.text = "Player 1";
+            ShowIcon(icon1, device);
         }
         else if (device2 == null)
         {
             device2 = device;
             label2.text = "Player 2";
+            ShowIcon(icon2, device);
         }
     }
 
@@ -141,5 +144,13 @@ public class CharacterSelect : MonoBehaviour
 
         for (int i = 0; i < Gamepad.all.Count; i++)
             if (Gamepad.all[i] == device) character.gamepadIndex = i;
+    }
+
+    private void ShowIcon(Image icon, InputDevice device)
+    {
+        if (device is Keyboard) icon.sprite = keyboardSprite;
+        else icon.sprite = gamepadSprite;
+
+        icon.enabled = true;
     }
 }
