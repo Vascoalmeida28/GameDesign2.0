@@ -1,7 +1,7 @@
 using UnityEngine;
 
 [DefaultExecutionOrder(100)]
-public class PlayerLeash : MonoBehaviour
+public class PlayersLeash : MonoBehaviour
 {
     public Rigidbody2D player1;
     public Rigidbody2D player2;

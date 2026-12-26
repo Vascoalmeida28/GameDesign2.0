@@ -6,7 +6,6 @@ public class PlayerMovement : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Rigidbody2D rb;
-    [FormerlySerializedAs("collider")]
     [SerializeField] private CapsuleCollider2D capsule;
     [SerializeField] private Transform groundCheck;
     [SerializeField] private LayerMask groundLayer;
@@ -17,7 +16,6 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Speed")]
     [SerializeField] private float maxSpeed = 5f;
-    [Range(0.1f, 1f)]
     [SerializeField] private float crouchSpeedMultiplier = 0.5f;
 
     [Header("Horizontal smoothing")]
@@ -63,6 +61,8 @@ public class PlayerMovement : MonoBehaviour
     private bool isFacingRight = true;
     private int lastLoggedDirection;
 
+    public float autoMove;
+
     void Awake()
     {
         standSize = capsule.size;
@@ -106,6 +106,12 @@ public class PlayerMovement : MonoBehaviour
         horizontalInput = 0f;
         crouchInput = false;
         jumpHeld = false;
+
+        if (autoMove != 0f)
+        {
+            horizontalInput = autoMove;
+            return;
+        }
 
         if (inputBlocked)
         {
@@ -275,6 +281,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void Flip()
     {
+        if (movementLocked) return;
+        
         bool turnLeft = isFacingRight && horizontalInput < -0.05f;
         bool turnRight = !isFacingRight && horizontalInput > 0.05f;
         if (!turnLeft && !turnRight) return;
